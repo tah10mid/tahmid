@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Registration Helper",
+  "version": "1.0.0",
+  "description": "Queue your sections beforehand, hit one button when advising opens, and walk away with exactly the schedule you planned.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Registration Helper"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
