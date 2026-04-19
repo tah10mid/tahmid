@@ -28,41 +28,63 @@
     return (node.textContent || "").replace(/\s+/g, " ").trim();
   }
 
-  function matchesTarget(text, target) {
-    if (!text || !target) return false;
-    const hay = text.toLowerCase();
-    const needle = target.toLowerCase();
-    if (hay.includes(needle)) return true;
-    const normHay = hay.replace(/\s+/g, "");
-    const normNeedle = needle.replace(/\s+/g, "");
-    return normHay.includes(normNeedle);
+  function matchesText(text, needle) {
+    if (!text || !needle) return false;
+    const hay = text.toLowerCase().replace(/\s+/g, "");
+    const n = needle.toLowerCase().replace(/\s+/g, "");
+    return hay.includes(n);
   }
 
-  function findRowForTarget(target, rowSelector) {
-    const selectors = rowSelector
-      ? [rowSelector]
-      : DEFAULT_ROW_SELECTORS;
+  function findRowBySectionId(sectionId) {
+    const attrSelectors = [
+      `[data-section-id="${sectionId}"]`,
+      `[data-sectionid="${sectionId}"]`,
+      `[data-id="${sectionId}"]`,
+      `[data-section="${sectionId}"]`,
+      `[id*="${sectionId}"]`,
+    ];
+    for (const sel of attrSelectors) {
+      try {
+        const hit = document.querySelector(sel);
+        if (hit) return hit.closest("tr, li, .row, .section-row, .course-row") || hit;
+      } catch (_) {}
+    }
+    return null;
+  }
 
+  function findRowByText(needles, rowSelector) {
+    const selectors = rowSelector ? [rowSelector] : DEFAULT_ROW_SELECTORS;
     const candidates = new Set();
     for (const sel of selectors) {
       try {
         document.querySelectorAll(sel).forEach((el) => candidates.add(el));
-      } catch (_) {
-        // invalid selector, skip
-      }
+      } catch (_) {}
     }
 
     let best = null;
     let bestSize = Infinity;
     for (const el of candidates) {
       const txt = textOf(el);
-      if (!matchesTarget(txt, target)) continue;
+      const hit = needles.every((n) => matchesText(txt, n));
+      if (!hit) continue;
       if (txt.length < bestSize) {
         best = el;
         bestSize = txt.length;
       }
     }
     return best;
+  }
+
+  function findRowForTarget(target, rowSelector) {
+    if (target.sectionId) {
+      const row = findRowBySectionId(target.sectionId);
+      if (row) return row;
+    }
+    const needles = [];
+    if (target.courseCode) needles.push(target.courseCode);
+    if (target.sectionName) needles.push(target.sectionName);
+    if (!needles.length && target.sectionId) needles.push(target.sectionId);
+    return findRowByText(needles, rowSelector);
   }
 
   function findAddButton(row, addSelector) {
@@ -88,9 +110,7 @@
           }
         }
         if (candidates.length === 1) return candidates[0];
-      } catch (_) {
-        // invalid selector, skip
-      }
+      } catch (_) {}
     }
     return null;
   }
@@ -102,6 +122,12 @@
     el.click();
   }
 
+  function describe(target) {
+    if (target.courseCode && target.sectionName)
+      return `${target.courseCode}-${target.sectionName} [${target.sectionId}]`;
+    return target.sectionId || JSON.stringify(target);
+  }
+
   async function registerAll(payload) {
     const { targets, rowSelector, addSelector, confirmSelector, delay } =
       payload;
@@ -111,25 +137,25 @@
     for (const target of targets) {
       const row = findRowForTarget(target, rowSelector);
       if (!row) {
-        log.push({ kind: "err", message: `✗ ${target}: section not found on page` });
+        log.push({ kind: "err", message: `✗ ${describe(target)}: row not found` });
         continue;
       }
       const btn = findAddButton(row, addSelector);
       if (!btn) {
         log.push({
           kind: "err",
-          message: `✗ ${target}: add button not found in row`,
+          message: `✗ ${describe(target)}: add button not found in row`,
         });
         continue;
       }
       try {
         clickEl(btn);
         registered += 1;
-        log.push({ kind: "ok", message: `✓ ${target}: add clicked` });
+        log.push({ kind: "ok", message: `✓ ${describe(target)}: add clicked` });
       } catch (err) {
         log.push({
           kind: "err",
-          message: `✗ ${target}: click failed – ${err.message}`,
+          message: `✗ ${describe(target)}: click failed – ${err.message}`,
         });
         continue;
       }
@@ -143,10 +169,7 @@
           clickEl(confirm);
           log.push({ kind: "ok", message: "✓ confirm button clicked" });
         } else {
-          log.push({
-            kind: "err",
-            message: "✗ confirm button not found",
-          });
+          log.push({ kind: "err", message: "✗ confirm button not found" });
         }
       } catch (err) {
         log.push({ kind: "err", message: `✗ confirm failed – ${err.message}` });

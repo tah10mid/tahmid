@@ -11,20 +11,49 @@
       <p class="tagline">Never miss a seat again.</p>
     </header>
 
-    <section class="targets">
-      <label for="targets">Target Section IDs</label>
-      <p class="hint">One section ID per line (e.g. <code>CSE110-01</code>).</p>
-      <textarea
-        id="targets"
-        placeholder="CSE110-01&#10;MAT120-05&#10;ENG101-12"
-        rows="8"
-        spellcheck="false"
-      ></textarea>
+    <section class="catalog">
+      <div class="row-between">
+        <label for="search">Search catalog</label>
+        <button id="refreshCatalog" class="btn-ghost" type="button" title="Reload catalog">
+          Reload
+        </button>
+      </div>
+      <p class="hint" id="catalogStatus">Loading catalog…</p>
+      <input
+        id="search"
+        list="sectionsList"
+        type="text"
+        placeholder="Type course code e.g. CSE110 or CSE110-01"
+        autocomplete="off"
+      />
+      <datalist id="sectionsList"></datalist>
+    </section>
+
+    <section class="queue">
+      <label>Queued sections</label>
+      <p class="hint">Added in order. Click a chip to remove it.</p>
+      <ul id="queue" class="chips"></ul>
+    </section>
+
+    <section class="manual">
+      <details>
+        <summary>Manual entry (raw IDs or codes)</summary>
+        <p class="hint">One per line — numeric <code>sectionId</code> or code like <code>CSE110-01</code>.</p>
+        <textarea
+          id="targets"
+          placeholder="103742&#10;CSE110-01&#10;MAT120-05"
+          rows="5"
+          spellcheck="false"
+        ></textarea>
+      </details>
     </section>
 
     <section class="advanced">
       <details>
         <summary>Advanced selectors (optional)</summary>
+        <label for="catalogUrl">Catalog URL</label>
+        <input id="catalogUrl" type="text" placeholder="https://connect-cdn.itzmrz.xyz/backups/spring2026.json" />
+
         <label for="rowSelector">Row selector</label>
         <input id="rowSelector" type="text" placeholder="tr, .section-row, [data-section]" />
 
